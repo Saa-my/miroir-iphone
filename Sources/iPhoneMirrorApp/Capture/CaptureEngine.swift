@@ -20,7 +20,9 @@ struct CaptureCallbacks: Sendable {
 }
 
 final class CaptureEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
-    let previewLayer: AVCaptureVideoPreviewLayer
+    let displayLayer: AVSampleBufferDisplayLayer
+
+    private let sampleBufferRenderer: AVSampleBufferVideoRenderer
 
     private let captureQueue = DispatchQueue(
         label: "com.local.iphonemirror.capture",
@@ -44,16 +46,21 @@ final class CaptureEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
     private var fpsWindowStart: CFAbsoluteTime = 0
     private var pendingScreenshotCompletion: (@Sendable (ScreenshotOutcome) -> Void)?
 
+    @MainActor
     override init() {
+        let layer = AVSampleBufferDisplayLayer()
+        layer.videoGravity = .resizeAspect
+        layer.backgroundColor = CGColor(gray: 0, alpha: 0)
+        layer.preventsDisplaySleepDuringVideoPlayback = true
+        self.displayLayer = layer
+        self.sampleBufferRenderer = layer.sampleBufferRenderer
         self.discoverySession = AVCaptureDevice.DiscoverySession(
             deviceTypes: [.external],
             mediaType: nil,
             position: .unspecified
         )
-        self.previewLayer = AVCaptureVideoPreviewLayer(session: session)
         super.init()
 
-        previewLayer.videoGravity = .resizeAspect
         videoDataOutput.alwaysDiscardsLateVideoFrames = true
         videoDataOutput.videoSettings = nil
         videoDataOutput.setSampleBufferDelegate(self, queue: captureQueue)
@@ -137,6 +144,8 @@ final class CaptureEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
         didOutput sampleBuffer: CMSampleBuffer,
         from connection: AVCaptureConnection
     ) {
+        SampleBufferDisplay.enqueueImmediate(sampleBuffer, on: sampleBufferRenderer)
+
         if let formatDescription = CMSampleBufferGetFormatDescription(sampleBuffer) {
             let dimensions = CMVideoFormatDescriptionGetDimensions(formatDescription)
             let width = Int(dimensions.width)
@@ -230,6 +239,7 @@ final class CaptureEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
         }
 
         resetMetricsOnQueue()
+        sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
 
         let input: AVCaptureDeviceInput
         do {
@@ -286,6 +296,7 @@ final class CaptureEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
             session.removeInput(existingInput)
         }
         session.commitConfiguration()
+        sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
         resetMetricsOnQueue()
     }
 

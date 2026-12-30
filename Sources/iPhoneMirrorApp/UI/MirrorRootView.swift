@@ -61,7 +61,7 @@ struct MirrorRootView: View {
         case .streaming(let device, let metrics):
             ZStack(alignment: .bottom) {
                 PreviewLayerView(
-                    previewLayer: controller.previewLayer,
+                    displayLayer: controller.displayLayer,
                     rotation: controller.preferences.rotation
                 )
                 .ignoresSafeArea()

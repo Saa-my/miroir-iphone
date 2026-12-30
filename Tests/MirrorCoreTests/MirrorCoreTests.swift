@@ -1,4 +1,7 @@
+import AVFoundation
+import CoreMedia
 import CoreMediaIO
+import CoreVideo
 import MirrorCore
 import Testing
 
@@ -270,5 +273,77 @@ struct MirrorCoreTests {
             &allow
         )
         #expect(status == OSStatus(kCMIOHardwareNoError))
+    }
+
+    @MainActor
+    @Test("SampleBufferDisplay prepares immediate iPhone frame and renders on AVSampleBufferDisplayLayer")
+    func sampleBufferDisplayRendersImmediateIPhoneFrame() throws {
+        let width = 1126
+        let height = 2436
+        var rawPixelBuffer: CVPixelBuffer?
+        let pixelBufferStatus = CVPixelBufferCreate(
+            kCFAllocatorDefault,
+            width,
+            height,
+            kCVPixelFormatType_32BGRA,
+            nil,
+            &rawPixelBuffer
+        )
+        #expect(pixelBufferStatus == kCVReturnSuccess)
+        let pixelBuffer = try #require(rawPixelBuffer)
+
+        var rawFormatDescription: CMVideoFormatDescription?
+        let formatStatus = CMVideoFormatDescriptionCreateForImageBuffer(
+            allocator: kCFAllocatorDefault,
+            imageBuffer: pixelBuffer,
+            formatDescriptionOut: &rawFormatDescription
+        )
+        #expect(formatStatus == noErr)
+        let formatDescription = try #require(rawFormatDescription)
+
+        var timingInfo = CMSampleTimingInfo(
+            duration: CMTime(value: 1, timescale: 60),
+            presentationTimeStamp: CMTime(value: 987654, timescale: 60),
+            decodeTimeStamp: .invalid
+        )
+        var rawSampleBuffer: CMSampleBuffer?
+        let sampleStatus = CMSampleBufferCreateReadyWithImageBuffer(
+            allocator: kCFAllocatorDefault,
+            imageBuffer: pixelBuffer,
+            formatDescription: formatDescription,
+            sampleTiming: &timingInfo,
+            sampleBufferOut: &rawSampleBuffer
+        )
+        #expect(sampleStatus == noErr)
+        let sampleBuffer = try #require(rawSampleBuffer)
+
+        let displayLayer = AVSampleBufferDisplayLayer()
+        let renderer = displayLayer.sampleBufferRenderer
+
+        let preparedBuffer = try #require(
+            SampleBufferDisplay.enqueueImmediate(sampleBuffer, on: renderer)
+        )
+
+        let attachments = try #require(
+            CMSampleBufferGetSampleAttachmentsArray(preparedBuffer, createIfNecessary: false)
+        )
+        #expect(CFArrayGetCount(attachments) == 1)
+        let attachmentDict = unsafeBitCast(
+            CFArrayGetValueAtIndex(attachments, 0),
+            to: CFDictionary.self
+        )
+        let displayImmediatelyValue = try #require(
+            CFDictionaryGetValue(
+                attachmentDict,
+                Unmanaged.passUnretained(kCMSampleAttachmentKey_DisplayImmediately).toOpaque()
+            )
+        )
+        let displayImmediately = unsafeBitCast(displayImmediatelyValue, to: CFBoolean.self)
+        #expect(CFBooleanGetValue(displayImmediately) == true)
+
+        #expect(renderer.status == .rendering)
+        #expect(renderer.error == nil)
+
+        renderer.flush(removingDisplayedImage: true, completionHandler: nil)
     }
 }

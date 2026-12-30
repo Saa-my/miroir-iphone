@@ -20,7 +20,11 @@ let package = Package(
     targets: [
         .target(
             name: "MirrorCore",
-            path: "Sources/MirrorCore"
+            path: "Sources/MirrorCore",
+            linkerSettings: [
+                .linkedFramework("AVFoundation"),
+                .linkedFramework("CoreMedia")
+            ]
         ),
         .executableTarget(
             name: "iPhoneMirrorApp",
@@ -41,7 +45,10 @@ let package = Package(
             path: "Tests/MirrorCoreTests",
             swiftSettings: testSwiftSettings,
             linkerSettings: [
-                .linkedFramework("CoreMediaIO")
+                .linkedFramework("AVFoundation"),
+                .linkedFramework("CoreMedia"),
+                .linkedFramework("CoreMediaIO"),
+                .linkedFramework("CoreVideo")
             ]
         )
     ]

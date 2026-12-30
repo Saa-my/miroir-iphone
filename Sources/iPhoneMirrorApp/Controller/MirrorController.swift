@@ -14,8 +14,8 @@ final class MirrorController {
     private(set) var toastMessage: String?
     private(set) var isOverlayVisible = true
 
-    var previewLayer: AVCaptureVideoPreviewLayer {
-        engine.previewLayer
+    var displayLayer: AVSampleBufferDisplayLayer {
+        engine.displayLayer
     }
 
     var isStreaming: Bool {
