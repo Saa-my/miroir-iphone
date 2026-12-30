@@ -1,0 +1,326 @@
+@preconcurrency import AVFoundation
+import CoreImage
+import CoreMedia
+import Foundation
+import ImageIO
+import MirrorCore
+import UniformTypeIdentifiers
+
+enum ScreenshotOutcome: Sendable {
+    case png(Data)
+    case failed(MirrorError)
+}
+
+struct CaptureCallbacks: Sendable {
+    let onDevicesChanged: @Sendable ([MirrorDevice]) -> Void
+    let onSessionStarted: @Sendable (DeviceID) -> Void
+    let onDimensionsChanged: @Sendable (VideoAspect) -> Void
+    let onFPSUpdated: @Sendable (Int) -> Void
+    let onSessionFailed: @Sendable (MirrorError) -> Void
+}
+
+final class CaptureEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
+    let previewLayer: AVCaptureVideoPreviewLayer
+
+    private let captureQueue = DispatchQueue(
+        label: "com.local.iphonemirror.capture",
+        qos: .userInteractive
+    )
+    private let session = AVCaptureSession()
+    private let discoverySession: AVCaptureDevice.DiscoverySession
+    private let videoDataOutput = AVCaptureVideoDataOutput()
+    private let audioPreviewOutput = AVCaptureAudioPreviewOutput()
+    private let ciContext = CIContext(options: [.cacheIntermediates: false])
+
+    private var callbacks: CaptureCallbacks?
+    private var devicesObservation: NSKeyValueObservation?
+    private var notificationTokens: [NSObjectProtocol] = []
+    private var isDiscovering = false
+    private var audioMuted = true
+    private var audioVolume: Float = 0.8
+    private var lastVideoWidth = 0
+    private var lastVideoHeight = 0
+    private var frameCounter = 0
+    private var fpsWindowStart: CFAbsoluteTime = 0
+    private var pendingScreenshotCompletion: (@Sendable (ScreenshotOutcome) -> Void)?
+
+    override init() {
+        self.discoverySession = AVCaptureDevice.DiscoverySession(
+            deviceTypes: [.external],
+            mediaType: nil,
+            position: .unspecified
+        )
+        self.previewLayer = AVCaptureVideoPreviewLayer(session: session)
+        super.init()
+
+        previewLayer.videoGravity = .resizeAspect
+        videoDataOutput.alwaysDiscardsLateVideoFrames = true
+        videoDataOutput.videoSettings = nil
+        videoDataOutput.setSampleBufferDelegate(self, queue: captureQueue)
+        audioPreviewOutput.volume = 0.0
+    }
+
+    deinit {
+        devicesObservation?.invalidate()
+        for token in notificationTokens {
+            NotificationCenter.default.removeObserver(token)
+        }
+        if session.isRunning {
+            session.stopRunning()
+        }
+    }
+
+    func configure(callbacks: CaptureCallbacks) {
+        captureQueue.async { [weak self] in
+            self?.callbacks = callbacks
+        }
+    }
+
+    func startDiscovery() {
+        captureQueue.async { [weak self] in
+            guard let self else { return }
+            if !self.isDiscovering {
+                self.isDiscovering = true
+                self.installObserversOnQueue()
+            }
+            self.publishDiscoveredDevicesOnQueue()
+        }
+    }
+
+    func refreshDevices() {
+        captureQueue.async { [weak self] in
+            self?.publishDiscoveredDevicesOnQueue()
+        }
+    }
+
+    func startCapture(deviceID: DeviceID) {
+        captureQueue.async { [weak self] in
+            self?.startCaptureOnQueue(deviceID: deviceID)
+        }
+    }
+
+    func stopCapture() {
+        captureQueue.async { [weak self] in
+            self?.stopCaptureOnQueue()
+        }
+    }
+
+    func applyAudio(muted: Bool, volume: Float) {
+        let clamped = min(max(volume, 0.0), 1.0)
+        captureQueue.async { [weak self] in
+            guard let self else { return }
+            self.audioMuted = muted
+            self.audioVolume = clamped
+            self.audioPreviewOutput.volume = muted ? 0.0 : clamped
+        }
+    }
+
+    func captureScreenshot(completion: @escaping @Sendable (ScreenshotOutcome) -> Void) {
+        captureQueue.async { [weak self] in
+            guard let self else {
+                completion(.failed(.screenshotFailed("Moteur de capture indisponible.")))
+                return
+            }
+            guard self.session.isRunning else {
+                completion(.failed(.screenshotFailed("Aucun flux vidéo actif.")))
+                return
+            }
+            if let previous = self.pendingScreenshotCompletion {
+                previous(.failed(.screenshotFailed("Capture remplacée par une nouvelle demande.")))
+            }
+            self.pendingScreenshotCompletion = completion
+        }
+    }
+
+    func captureOutput(
+        _ output: AVCaptureOutput,
+        didOutput sampleBuffer: CMSampleBuffer,
+        from connection: AVCaptureConnection
+    ) {
+        if let formatDescription = CMSampleBufferGetFormatDescription(sampleBuffer) {
+            let dimensions = CMVideoFormatDescriptionGetDimensions(formatDescription)
+            let width = Int(dimensions.width)
+            let height = Int(dimensions.height)
+            if (width != lastVideoWidth || height != lastVideoHeight),
+               let aspect = VideoAspect(width: width, height: height) {
+                lastVideoWidth = width
+                lastVideoHeight = height
+                callbacks?.onDimensionsChanged(aspect)
+            }
+        }
+
+        let now = CFAbsoluteTimeGetCurrent()
+        frameCounter += 1
+        if fpsWindowStart == 0 {
+            fpsWindowStart = now
+        } else {
+            let elapsed = now - fpsWindowStart
+            if elapsed >= 1.0 {
+                let fps = Int((Double(frameCounter) / elapsed).rounded())
+                frameCounter = 0
+                fpsWindowStart = now
+                callbacks?.onFPSUpdated(fps)
+            }
+        }
+
+        if let completion = pendingScreenshotCompletion {
+            pendingScreenshotCompletion = nil
+            completion(encodePNG(from: sampleBuffer))
+        }
+    }
+
+    private func installObserversOnQueue() {
+        devicesObservation = discoverySession.observe(\.devices, options: [.new]) { [weak self] _, _ in
+            self?.refreshDevices()
+        }
+
+        let center = NotificationCenter.default
+        let connectedToken = center.addObserver(
+            forName: AVCaptureDevice.wasConnectedNotification,
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in
+            self?.refreshDevices()
+        }
+        let disconnectedToken = center.addObserver(
+            forName: AVCaptureDevice.wasDisconnectedNotification,
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in
+            self?.refreshDevices()
+        }
+        let runtimeErrorToken = center.addObserver(
+            forName: AVCaptureSession.runtimeErrorNotification,
+            object: session,
+            queue: nil
+        ) { [weak self] notification in
+            let message = (notification.userInfo?[AVCaptureSessionErrorKey] as? NSError)?.localizedDescription
+                ?? "Erreur inattendue de la session vidéo."
+            self?.captureQueue.async { [weak self] in
+                self?.callbacks?.onSessionFailed(.sessionRuntimeError(message))
+            }
+        }
+
+        notificationTokens = [connectedToken, disconnectedToken, runtimeErrorToken]
+    }
+
+    private func publishDiscoveredDevicesOnQueue() {
+        let parsed = discoverySession.devices.compactMap { device -> MirrorDevice? in
+            let descriptor = RawDeviceDescriptor(
+                uniqueID: device.uniqueID,
+                localizedName: device.localizedName,
+                modelID: device.modelID,
+                manufacturer: device.manufacturer,
+                hasMuxedMedia: device.hasMediaType(.muxed),
+                isContinuityCamera: device.isContinuityCamera || device.deviceType == .continuityCamera,
+                transportType: device.transportType
+            )
+            return MirrorDevice.parseWiredUSB(descriptor)
+        }
+        callbacks?.onDevicesChanged(parsed)
+    }
+
+    private func startCaptureOnQueue(deviceID: DeviceID) {
+        let matchedDevice = discoverySession.devices.first(where: { $0.uniqueID == deviceID.rawValue })
+            ?? AVCaptureDevice(uniqueID: deviceID.rawValue)
+
+        guard let device = matchedDevice else {
+            callbacks?.onSessionFailed(.deviceUnavailable)
+            return
+        }
+
+        resetMetricsOnQueue()
+
+        let input: AVCaptureDeviceInput
+        do {
+            input = try AVCaptureDeviceInput(device: device)
+        } catch {
+            callbacks?.onSessionFailed(.sessionSetupFailed(error.localizedDescription))
+            return
+        }
+
+        session.beginConfiguration()
+        for existingInput in session.inputs {
+            session.removeInput(existingInput)
+        }
+
+        guard session.canAddInput(input) else {
+            session.commitConfiguration()
+            callbacks?.onSessionFailed(.sessionSetupFailed("Impossible de connecter l'entrée vidéo USB."))
+            return
+        }
+        session.addInput(input)
+
+        if !session.outputs.contains(videoDataOutput) {
+            guard session.canAddOutput(videoDataOutput) else {
+                session.commitConfiguration()
+                callbacks?.onSessionFailed(.sessionSetupFailed("Impossible d'attacher la sortie vidéo."))
+                return
+            }
+            session.addOutput(videoDataOutput)
+        }
+
+        if !session.outputs.contains(audioPreviewOutput), session.canAddOutput(audioPreviewOutput) {
+            session.addOutput(audioPreviewOutput)
+        }
+        audioPreviewOutput.volume = audioMuted ? 0.0 : audioVolume
+        session.commitConfiguration()
+
+        if !session.isRunning {
+            session.startRunning()
+        }
+
+        callbacks?.onSessionStarted(deviceID)
+    }
+
+    private func stopCaptureOnQueue() {
+        if let pending = pendingScreenshotCompletion {
+            pendingScreenshotCompletion = nil
+            pending(.failed(.screenshotFailed("Capture annulée : flux arrêté.")))
+        }
+        if session.isRunning {
+            session.stopRunning()
+        }
+        session.beginConfiguration()
+        for existingInput in session.inputs {
+            session.removeInput(existingInput)
+        }
+        session.commitConfiguration()
+        resetMetricsOnQueue()
+    }
+
+    private func resetMetricsOnQueue() {
+        lastVideoWidth = 0
+        lastVideoHeight = 0
+        frameCounter = 0
+        fpsWindowStart = 0
+    }
+
+    private func encodePNG(from sampleBuffer: CMSampleBuffer) -> ScreenshotOutcome {
+        guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else {
+            return .failed(.screenshotFailed("Trame vidéo indisponible pour la capture."))
+        }
+
+        let ciImage = CIImage(cvPixelBuffer: pixelBuffer)
+        guard let cgImage = ciContext.createCGImage(ciImage, from: ciImage.extent) else {
+            return .failed(.screenshotFailed("Impossible de convertir la trame vidéo."))
+        }
+
+        let mutableData = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(
+            mutableData,
+            UTType.png.identifier as CFString,
+            1,
+            nil
+        ) else {
+            return .failed(.screenshotFailed("Impossible de préparer l'encodage PNG."))
+        }
+
+        CGImageDestinationAddImage(destination, cgImage, nil)
+        guard CGImageDestinationFinalize(destination) else {
+            return .failed(.screenshotFailed("Échec de l'encodage PNG."))
+        }
+
+        return .png(mutableData as Data)
+    }
+}
