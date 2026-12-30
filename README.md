@@ -1,37 +1,37 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/banner-light.svg">
-  <img alt="Miroir iPhone, retransmission filaire USB-C pour macOS Apple Silicon" src="docs/banner-light.svg" width="960">
+  <img alt="Miroir iPhone wired USB-C mirroring app for Apple Silicon Macs" src="docs/banner-light.svg" width="960">
 </picture>
 
 # Miroir iPhone
 
-Cette application macOS affiche l'écran d'un iPhone connecté par câble USB-C, sans Wi-Fi ni AirPlay. Elle lit le flux vidéo muxé fourni par CoreMediaIO et l'envoie directement au GPU via `AVSampleBufferDisplayLayer`.
+This macOS app mirrors the screen of an iPhone connected over a USB-C cable, without Wi-Fi or AirPlay. It reads the muxed video stream exposed by CoreMediaIO and passes frames straight to the GPU through `AVSampleBufferDisplayLayer`. The app interface and menu bar items are currently in French.
 
-## Ce que fait l'application
+## What the app does
 
-Une fois l'iPhone branché et déverrouillé, la fenêtre affiche son écran en temps réel et regroupe les commandes dans une barre flottante qui s'efface pendant le visionnage.
+Plug in and unlock an iPhone to view its screen in real time. A floating bar holds the playback controls and fades out while you watch.
 
-- Détecte automatiquement les iPhone et iPad connectés en USB-C en excluant AirPlay, Bluetooth, Continuity Camera et les webcams classiques.
-- Bascule entre plusieurs appareils USB depuis le sélecteur de la barre flottante.
-- Affiche la résolution active et la cadence d'images mesurée chaque seconde.
-- Pivote l'image par quarts de tour et ajuste la taille de la fenêtre au ratio courant.
-- Restitue le son de l'iPhone via CoreAudio avec un réglage de volume, coupé par défaut à l'ouverture.
-- Enregistre des captures d'écran PNG dans `~/Pictures/Miroir iPhone` et les copie dans le presse-papiers.
-- Épingle la fenêtre au-dessus des autres applications à la demande.
+- Detects USB-C iPhones and iPads automatically and ignores AirPlay, Bluetooth, Continuity Camera, and regular webcams.
+- Switches between multiple wired USB devices from the picker in the floating bar.
+- Displays the active resolution and a live frame rate updated every second.
+- Rotates the video in 90-degree steps and resizes the window to match the current aspect ratio.
+- Plays iPhone audio through CoreAudio with a volume slider, muted by default on launch.
+- Saves PNG screenshots to `~/Pictures/Miroir iPhone` and copies each capture to the clipboard.
+- Pins the window above other apps on demand.
 
-## Prérequis
+## Requirements
 
-Pour compiler et utiliser l'application sur votre Mac, réunissez les éléments suivants.
+Before you build or run the app, check that your setup has these items.
 
-- macOS 14 Sonoma ou version ultérieure sur Mac Apple Silicon, architecture `arm64`.
-- Xcode Command Line Tools avec Swift 6.
-- Un câble USB-C ou USB-C vers Lightning prenant en charge le transfert de données.
-- L'autorisation **Appareil photo** accordée à **Miroir iPhone** dans **Réglages Système > Confidentialité et sécurité > Appareil photo**.
+- macOS 14 Sonoma or later on an Apple Silicon Mac using the `arm64` architecture.
+- Xcode Command Line Tools with Swift 6.
+- A USB-C or USB-C to Lightning cable that supports data transfer.
+- Camera access granted to **Miroir iPhone** in **System Settings > Privacy & Security > Camera**.
 
-## Compilation et installation
+## Build and install
 
-Clonez le dépôt puis lancez le script d'assemblage.
+Clone the repository and run the bundle script.
 
 ```bash
 git clone https://github.com/Saa-my/miroir-iphone.git
@@ -39,82 +39,82 @@ cd miroir-iphone
 ./scripts/build-app.sh
 ```
 
-Le script `scripts/build-app.sh` exécute quatre étapes.
+The script `scripts/build-app.sh` runs four steps.
 
-1. Compile la cible `iPhoneMirrorApp` en mode release avec Swift Package Manager.
-2. Génère l'icône `AppIcon.icns` à l'aide de `scripts/generate-icon.swift`.
-3. Assemble `dist/Miroir iPhone.app`, vérifie `Info.plist` avec `plutil -lint`, puis applique une signature ad-hoc avec `codesign --force --deep --sign -`.
-4. Copie le bundle dans `~/Applications/Miroir iPhone.app` lorsque ce dossier est accessible en écriture.
+1. Compiles the `iPhoneMirrorApp` target in release mode with Swift Package Manager.
+2. Generates `AppIcon.icns` with `scripts/generate-icon.swift`.
+3. Builds `dist/Miroir iPhone.app`, checks `Info.plist` with `plutil -lint`, and applies an ad-hoc signature with `codesign --force --deep --sign -`.
+4. Copies the app bundle to `~/Applications/Miroir iPhone.app` when that folder is writable.
 
-Ouvrez ensuite l'application depuis le Finder ou depuis le terminal.
+Launch the app from Finder or the terminal.
 
 ```bash
 open ~/Applications/"Miroir iPhone.app"
 ```
 
-## Première connexion
+## First connection
 
-Suivez ces quatre étapes lors du premier lancement.
+Follow these steps the first time you launch the app.
 
-1. Ouvrez **Miroir iPhone** depuis `~/Applications` ou `dist/Miroir iPhone.app`.
-2. Validez la demande d'accès à l'appareil photo affichée par macOS. Le système expose les écrans iOS branchés en USB comme des périphériques vidéo.
-3. Branchez l'iPhone au Mac avec le câble USB-C puis déverrouillez l'appareil.
-4. Touchez **Faire confiance** sur l'iPhone si l'invite système apparaît. Le flux vidéo démarre dès que la connexion USB est prête.
+1. Open **Miroir iPhone** from `~/Applications` or `dist/Miroir iPhone.app`.
+2. Allow camera access when macOS prompts you. macOS exposes wired iOS screens as video capture devices.
+3. Connect your iPhone to your Mac with a USB-C cable and unlock the phone.
+4. If iOS prompts you, tap **Trust** on the iPhone. The video feed starts as soon as the USB link is ready.
 
-## Raccourcis clavier
+## Keyboard shortcuts
 
-Toutes les commandes du menu **Miroir** répondent aux raccourcis suivants.
+Every command in the French **Miroir** menu works from the keyboard.
 
-| Raccourci | Commande | Action |
+| Shortcut | French menu item | Action |
 | --- | --- | --- |
-| `Cmd+R` | Pivoter de 90° | Fait pivoter l'image de 90 degrés dans le sens horaire. |
-| `Cmd+0` | Ajuster la fenêtre | Redimensionne la fenêtre au ratio de l'écran affiché. |
-| `Cmd+M` | Activer ou couper le son | Active ou coupe la restitution audio de l'iPhone. |
-| `Cmd+T` | Toujours au premier plan | Maintient la fenêtre au-dessus des autres fenêtres. |
-| `Cmd+S` | Capture d'écran | Enregistre une image PNG et la copie dans le presse-papiers pendant la diffusion. |
-| `Cmd+Shift+R` | Rechercher un iPhone | Relance la détection des appareils USB ou réessaie après une erreur. |
+| `Cmd+R` | Pivoter de 90° | Rotates the video 90 degrees clockwise. |
+| `Cmd+0` | Ajuster la fenêtre | Resizes the window to fit the active screen aspect ratio. |
+| `Cmd+M` | Activer le son or Couper le son | Unmutes or mutes iPhone audio playback. |
+| `Cmd+T` | Toujours au premier plan | Keeps the window above other windows. |
+| `Cmd+S` | Capture d'écran | Saves a PNG screenshot and copies it to the clipboard while streaming. |
+| `Cmd+Shift+R` | Rechercher un iPhone | Scans again for wired USB devices or retries after an error. |
 
-## Architecture et latence
+## Architecture and latency
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/pipeline-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/pipeline-light.svg">
-  <img alt="Pipeline vidéo zéro copie de l'iPhone en USB-C jusqu'à AVSampleBufferDisplayLayer" src="docs/pipeline-light.svg" width="960">
+  <img alt="Zero-copy video pipeline from a USB-C iPhone to AVSampleBufferDisplayLayer" src="docs/pipeline-light.svg" width="960">
 </picture>
 
-Le paquet Swift défini dans `Package.swift` sépare la logique métier de l'interface macOS en deux cibles.
+`Package.swift` splits the Swift package into two targets so core logic stays separate from macOS UI code.
 
-- `MirrorCore` regroupe les types du domaine `DeviceID`, `MirrorDevice`, `VideoAspect` et `DisplayPreferences`, la machine à états pure `MirrorReducer`, le calcul de géométrie `WindowGeometry` et l'adaptateur `SampleBufferDisplay`. Ce module n'importe ni AppKit ni SwiftUI.
-- `iPhoneMirrorApp` réunit le pont `CoreMediaIOBridge`, le moteur de capture `CaptureEngine`, le contrôleur `@Observable` `MirrorController` et les vues SwiftUI `MirrorRootView` et `ControlOverlayBar`.
+- `MirrorCore` holds the domain types `DeviceID`, `MirrorDevice`, `VideoAspect`, and `DisplayPreferences`, the pure state machine `MirrorReducer`, the `WindowGeometry` layout calculator, and the `SampleBufferDisplay` adapter. This module does not import AppKit or SwiftUI.
+- `iPhoneMirrorApp` holds `CoreMediaIOBridge`, `CaptureEngine`, the `@Observable` `MirrorController`, and the SwiftUI views `MirrorRootView` and `ControlOverlayBar`.
 
-Au démarrage, `CoreMediaIOBridge.enableScreenCaptureDevices()` active `kCMIOHardwarePropertyAllowScreenCaptureDevices` sur l'objet système CoreMediaIO. macOS publie alors les flux vidéo muxés des appareils iOS relayés par `usbmuxd` dans `AVCaptureDevice.DiscoverySession`.
+At startup, `CoreMediaIOBridge.enableScreenCaptureDevices()` sets `kCMIOHardwarePropertyAllowScreenCaptureDevices` on the CoreMediaIO system object. macOS then exposes muxed video streams from `usbmuxd` iOS devices in `AVCaptureDevice.DiscoverySession`.
 
-Pour éviter les copies mémoire inutiles, `CaptureEngine` règle `AVCaptureVideoDataOutput.videoSettings` sur `nil` et `alwaysDiscardsLateVideoFrames` sur `true`, avec une file `DispatchQueue` configurée en QoS `userInteractive`. Le moteur conserve ainsi le format de pixels natif sans conversion couleur sur le CPU.
+To avoid memory copies, `CaptureEngine` sets `AVCaptureVideoDataOutput.videoSettings` to `nil` and `alwaysDiscardsLateVideoFrames` to `true` on a `userInteractive` `DispatchQueue`. The capture pipeline keeps the native pixel format without CPU color conversion.
 
-À chaque trame reçue, `SampleBufferDisplay.enqueueImmediate` crée une copie légère du `CMSampleBuffer` qui réutilise le même tampon de pixels, ajoute l'attribut `kCMSampleAttachmentKey_DisplayImmediately`, puis l'envoie à `AVSampleBufferDisplayLayer` via `AVSampleBufferVideoRenderer`. Le GPU affiche chaque image dès son arrivée sans attendre son horodatage de présentation.
+For each incoming frame, `SampleBufferDisplay.enqueueImmediate` creates a shallow `CMSampleBuffer` copy backed by the same pixel buffer. It attaches `kCMSampleAttachmentKey_DisplayImmediately` and enqueues the frame on `AVSampleBufferDisplayLayer` through `AVSampleBufferVideoRenderer`. The GPU renders every frame on arrival instead of waiting for its presentation timestamp.
 
-La sortie audio `AVCaptureAudioPreviewOutput` fonctionne en parallèle sur la même `AVCaptureSession`. L'encodage PNG via `CIContext` et `CGImageDestination` ne s'exécute qu'au moment où vous déclenchez `Cmd+S`.
+`AVCaptureAudioPreviewOutput` runs in parallel on the same `AVCaptureSession`. PNG encoding through `CIContext` and `CGImageDestination` runs only when you press `Cmd+S`.
 
 ## Tests
 
-Exécutez la suite Swift Testing depuis la racine du dépôt.
+Run the Swift Testing suite from the repository root.
 
 ```bash
 swift test
 ```
 
-Les 9 tests de `Tests/MirrorCoreTests/MirrorCoreTests.swift` vérifient les comportements suivants.
+The 9 tests in `Tests/MirrorCoreTests/MirrorCoreTests.swift` verify these behaviors.
 
-- Le nettoyage et le rejet des chaînes vides dans `DeviceID`.
-- L'acceptation d'un iPhone USB direct dans `MirrorDevice.parseWiredUSB`.
-- L'acceptation d'un appareil muxé DAL dont `transportType` vaut `0`.
-- Le rejet d'AirPlay, Bluetooth, Bluetooth LE, Continuity Camera, des webcams non muxées et des identifiants vides.
-- La validation des dimensions et les rotations par quarts de tour dans `VideoAspect`.
-- L'ajustement de fenêtre `WindowGeometry.fittedSize` en portrait, en paysage et sur petit écran.
-- Le cycle complet de `MirrorReducer`, des permissions système jusqu'à la reconnexion et aux erreurs.
-- L'activation réelle de `kCMIOHardwarePropertyAllowScreenCaptureDevices` sur CoreMediaIO.
-- La préparation d'une trame vidéo immédiate et son rendu sur `AVSampleBufferDisplayLayer` via `SampleBufferDisplay.enqueueImmediate`.
+- `DeviceID` trims whitespace and rejects empty strings.
+- `MirrorDevice.parseWiredUSB` accepts a direct USB iPhone.
+- `MirrorDevice.parseWiredUSB` accepts a muxed DAL device whose `transportType` is `0`.
+- `MirrorDevice.parseWiredUSB` rejects AirPlay, Bluetooth, Bluetooth LE, Continuity Camera, non-muxed webcams, and empty IDs.
+- `VideoAspect` validates positive dimensions and quarter-turn rotations.
+- `WindowGeometry.fittedSize` fits portrait, landscape, and small-screen bounds and preserves the aspect ratio.
+- `MirrorReducer` handles the full lifecycle across permissions, device switching, disconnects, and errors.
+- CoreMediaIO accepts `kCMIOHardwarePropertyAllowScreenCaptureDevices`.
+- `SampleBufferDisplay.enqueueImmediate` prepares an immediate video frame and renders it on `AVSampleBufferDisplayLayer`.
 
-## Licence
+## License
 
-Distribué sous licence MIT. Consultez [LICENSE](LICENSE) pour le texte complet.
+Released under the MIT License. Read [LICENSE](LICENSE) for the full text.
