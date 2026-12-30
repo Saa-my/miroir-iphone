@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="280" viewBox="0 0 960 280" role="img" aria-labelledby="banner-light-title banner-light-desc">
+  <title id="banner-light-title">Miroir iPhone</title>
+  <desc id="banner-light-desc">Retransmission filaire USB-C pour macOS Apple Silicon, schématisant un iPhone relié en USB-C à un MacBook Air.</desc>
+  <defs>
+    <linearGradient id="bg-glow-light" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0284C7" stop-opacity="0.06"/>
+      <stop offset="60%" stop-color="#F8FAFC" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="screen-grad-light" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F1F5F9"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer minimal canvas -->
+  <rect x="1" y="1" width="958" height="278" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="1" y="1" width="958" height="278" rx="16" fill="url(#bg-glow-light)"/>
+
+  <!-- Subtle architectural divider -->
+  <line x1="484" y1="32" x2="484" y2="248" stroke="#CBD5E1" stroke-width="1"/>
+
+  <!-- Left column: Editorial header -->
+  <g font-family='-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif'>
+    <!-- Live wired status eyebrow -->
+    <circle cx="54" cy="54" r="4" fill="#16A34A"/>
+    <text x="68" y="58" font-family='ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Monaco, monospace' font-size="11" font-weight="600" letter-spacing="1.1" fill="#475569">FLUX FILAIRE DIRECT</text>
+
+    <!-- Title -->
+    <text x="48" y="114" font-size="44" font-weight="700" letter-spacing="-0.8" fill="#0F172A">Miroir iPhone</text>
+
+    <!-- Subtitle -->
+    <text x="48" y="148" font-size="16" font-weight="400" fill="#475569">Retransmission filaire USB-C</text>
+    <text x="48" y="172" font-size="16" font-weight="400" fill="#475569">pour macOS Apple Silicon</text>
+
+    <!-- Metadata pills -->
+    <g font-family='ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Monaco, monospace' font-size="11.5" font-weight="500">
+      <rect x="48" y="204" width="88" height="28" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="92" y="222" text-anchor="middle" fill="#0F172A">macOS 14+</text>
+
+      <rect x="146" y="204" width="74" height="28" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="183" y="222" text-anchor="middle" fill="#0F172A">Swift 6</text>
+
+      <rect x="230" y="204" width="102" height="28" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="281" y="222" text-anchor="middle" fill="#0F172A">CoreMediaIO</text>
+
+      <rect x="342" y="204" width="66" height="28" rx="6" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.2"/>
+      <text x="375" y="222" text-anchor="middle" fill="#0F172A">USB-C</text>
+    </g>
+  </g>
+
+  <!-- Right column: Studio hardware illustration -->
+  <g>
+    <!-- Card backdrop -->
+    <rect x="510" y="24" width="424" height="232" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+
+    <!-- iPhone silhouette -->
+    <g>
+      <rect x="534" y="48" width="86" height="162" rx="16" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.5"/>
+      <rect x="540" y="54" width="74" height="150" rx="11" fill="url(#screen-grad-light)" stroke="#CBD5E1" stroke-width="1"/>
+      <!-- Dynamic Island -->
+      <rect x="564" y="60" width="26" height="6" rx="3" fill="#0F172A"/>
+      <!-- Minimal mirrored UI content inside iPhone -->
+      <rect x="548" y="76" width="58" height="34" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+      <rect x="554" y="84" width="28" height="5" rx="2.5" fill="#0284C7"/>
+      <rect x="554" y="94" width="44" height="4" rx="2" fill="#475569" opacity="0.55"/>
+      <rect x="554" y="101" width="32" height="4" rx="2" fill="#475569" opacity="0.35"/>
+
+      <rect x="548" y="118" width="26" height="26" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+      <rect x="580" y="118" width="26" height="26" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+      <rect x="548" y="152" width="58" height="34" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+      <rect x="554" y="160" width="36" height="4" rx="2" fill="#0F172A" opacity="0.7"/>
+      <rect x="554" y="170" width="46" height="4" rx="2" fill="#475569" opacity="0.4"/>
+      <!-- Home indicator -->
+      <rect x="564" y="196" width="26" height="3" rx="1.5" fill="#475569" opacity="0.5"/>
+      <!-- USB-C plug at bottom -->
+      <rect x="571" y="210" width="12" height="8" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1"/>
+    </g>
+
+    <!-- Direct USB-C cable path -->
+    <path d="M 577 218 L 577 234 Q 577 240 583 240 L 642 240 Q 648 240 648 234 L 648 158 Q 648 152 654 152 L 672 152" fill="none" stroke="#0284C7" stroke-width="2.2" stroke-linecap="round"/>
+    <!-- Live USB-C connector badge on cable -->
+    <rect x="588" y="229" width="54" height="20" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+    <circle cx="599" cy="239" r="3.5" fill="#16A34A"/>
+    <text x="622" y="242.5" text-anchor="middle" font-family='ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Monaco, monospace' font-size="9.5" font-weight="600" fill="#0F172A">USB</text>
+
+    <!-- MacBook Air display frame -->
+    <g>
+      <!-- Screen housing -->
+      <rect x="674" y="42" width="236" height="156" rx="10" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.5"/>
+      <!-- Inner studio window (app stays dark studio inside the Mac screen) -->
+      <rect x="682" y="50" width="220" height="140" rx="6" fill="#0F172A" stroke="#334155" stroke-width="1"/>
+      <!-- Window traffic lights -->
+      <circle cx="693" cy="60" r="2.5" fill="#475569"/>
+      <circle cx="702" cy="60" r="2.5" fill="#475569"/>
+      <circle cx="711" cy="60" r="2.5" fill="#475569"/>
+
+      <!-- Mirrored iPhone frame inside MacBook Air -->
+      <rect x="765" y="57" width="54" height="100" rx="6" fill="url(#screen-grad-light)" stroke="#475569" stroke-width="1"/>
+      <rect x="783" y="61" width="18" height="4" rx="2" fill="#0F172A"/>
+      <rect x="771" y="71" width="42" height="23" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>
+      <rect x="775" y="77" width="20" height="3.5" rx="1.75" fill="#0284C7"/>
+      <rect x="775" y="84" width="32" height="3" rx="1.5" fill="#475569" opacity="0.55"/>
+      <rect x="771" y="99" width="19" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>
+      <rect x="794" y="99" width="19" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>
+      <rect x="771" y="122" width="42" height="23" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>
+      <rect x="775" y="128" width="26" height="3" rx="1.5" fill="#0F172A" opacity="0.65"/>
+      <rect x="775" y="135" width="34" height="3" rx="1.5" fill="#475569" opacity="0.4"/>
+
+      <!-- Floating studio control overlay bar -->
+      <rect x="694" y="164" width="196" height="20" rx="6" fill="#1E293B" stroke="#334155" stroke-width="1"/>
+      <circle cx="705" cy="174" r="3" fill="#30D158"/>
+      <rect x="713" y="171.5" width="34" height="5" rx="2.5" fill="#F8FAFC" opacity="0.9"/>
+      <rect x="754" y="172" width="32" height="4" rx="2" fill="#94A3B8" opacity="0.7"/>
+      <line x1="794" y1="168" x2="794" y2="180" stroke="#334155" stroke-width="1"/>
+      <!-- Studio control buttons -->
+      <rect x="802" y="168.5" width="14" height="11" rx="3" fill="#334155"/>
+      <rect x="819" y="168.5" width="14" height="11" rx="3" fill="#334155"/>
+      <rect x="836" y="168.5" width="14" height="11" rx="3" fill="#0284C7" opacity="0.45" stroke="#38BDF8" stroke-width="0.8"/>
+      <rect x="853" y="168.5" width="14" height="11" rx="3" fill="#334155"/>
+      <rect x="870" y="168.5" width="14" height="11" rx="3" fill="#334155"/>
+
+      <!-- MacBook Air base lip -->
+      <path d="M 660 198 L 924 198 L 920 206 Q 918 208 914 208 L 670 208 Q 666 208 664 206 Z" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.2"/>
+      <rect x="772" y="198" width="40" height="3.5" rx="1.5" fill="#CBD5E1"/>
+      <!-- USB-C port indicator on MacBook side -->
+      <rect x="668" y="148" width="6" height="8" rx="1.5" fill="#0284C7"/>
+    </g>
+  </g>
+</svg>
