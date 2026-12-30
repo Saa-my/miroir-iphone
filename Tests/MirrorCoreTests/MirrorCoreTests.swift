@@ -346,4 +346,92 @@ struct MirrorCoreTests {
 
         renderer.flush(removingDisplayedImage: true, completionHandler: nil)
     }
+
+    @Test("AppLanguage.resolve matches all 8 languages, regional variants, and falls back to English")
+    func appLanguageResolution() {
+        #expect(AppLanguage.resolve(preferredLanguages: ["en"]) == .english)
+        #expect(AppLanguage.resolve(preferredLanguages: ["en-US"]) == .english)
+        #expect(AppLanguage.resolve(preferredLanguages: ["fr"]) == .french)
+        #expect(AppLanguage.resolve(preferredLanguages: ["fr-CA"]) == .french)
+        #expect(AppLanguage.resolve(preferredLanguages: ["es"]) == .spanish)
+        #expect(AppLanguage.resolve(preferredLanguages: ["es-419"]) == .spanish)
+        #expect(AppLanguage.resolve(preferredLanguages: ["de"]) == .german)
+        #expect(AppLanguage.resolve(preferredLanguages: ["de-CH"]) == .german)
+        #expect(AppLanguage.resolve(preferredLanguages: ["it"]) == .italian)
+        #expect(AppLanguage.resolve(preferredLanguages: ["it-IT"]) == .italian)
+        #expect(AppLanguage.resolve(preferredLanguages: ["pt"]) == .portuguese)
+        #expect(AppLanguage.resolve(preferredLanguages: ["pt-BR"]) == .portuguese)
+        #expect(AppLanguage.resolve(preferredLanguages: ["ja"]) == .japanese)
+        #expect(AppLanguage.resolve(preferredLanguages: ["ja-JP"]) == .japanese)
+        #expect(AppLanguage.resolve(preferredLanguages: ["zh-Hans"]) == .simplifiedChinese)
+        #expect(AppLanguage.resolve(preferredLanguages: ["zh-Hans-CN"]) == .simplifiedChinese)
+        #expect(AppLanguage.resolve(preferredLanguages: ["zh-CN"]) == .simplifiedChinese)
+        #expect(AppLanguage.resolve(preferredLanguages: ["zh-SG"]) == .simplifiedChinese)
+        #expect(AppLanguage.resolve(preferredLanguages: ["zh"]) == .simplifiedChinese)
+
+        #expect(AppLanguage.resolve(preferredLanguages: ["ko-KR", "FR_fr", "en-US"]) == .french)
+        #expect(AppLanguage.resolve(preferredLanguages: ["nl-NL", "sv-SE"]) == .english)
+        #expect(AppLanguage.resolve(preferredLanguages: []) == .english)
+    }
+
+    @Test("LanguageSelection round-trips storageValue and resolves system vs explicit")
+    func languageSelectionStorageRoundTrip() {
+        #expect(LanguageSelection.system.storageValue == "system")
+        #expect(LanguageSelection(storageValue: nil) == .system)
+        #expect(LanguageSelection(storageValue: "system") == .system)
+        #expect(LanguageSelection(storageValue: "unknown-lang") == .system)
+        #expect(LanguageSelection.system.resolved(preferredLanguages: ["ja-JP"]) == .japanese)
+        #expect(LanguageSelection.system.resolved(preferredLanguages: []) == .english)
+
+        for language in AppLanguage.allCases {
+            let selection = LanguageSelection.explicit(language)
+            #expect(selection.storageValue == language.rawValue)
+            #expect(LanguageSelection(storageValue: selection.storageValue) == selection)
+            #expect(selection.resolved(preferredLanguages: ["fr-FR", "en-US"]) == language)
+        }
+    }
+
+    @Test("LocalizedStrings covers every AppLanguage and AppStringKey and embeds formatter arguments")
+    func localizedStringsCompleteness() {
+        #expect(AppLanguage.allCases.count == 8)
+
+        for language in AppLanguage.allCases {
+            #expect(!language.nativeName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
+            for key in AppStringKey.allCases {
+                let value = LocalizedStrings.text(key, language: language)
+                #expect(!value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+
+            let deviceName = "iPhone 16 Pro"
+            #expect(LocalizedStrings.connectingTitle(deviceName: deviceName, language: language).contains(deviceName))
+            #expect(LocalizedStrings.devicePickerAccessibility(deviceName: deviceName, language: language).contains(deviceName))
+            #expect(LocalizedStrings.coreMediaIODenied(status: -1234, language: language).contains("-1234"))
+            #expect(LocalizedStrings.screenshotSaveFailed(detail: "Disk full", language: language).contains("Disk full"))
+
+            #expect(!LocalizedStrings.errorDetail(error: .permissionDenied, deviceName: deviceName, language: language).isEmpty)
+            #expect(LocalizedStrings.errorDetail(error: .deviceUnavailable, deviceName: deviceName, language: language).contains(deviceName))
+            let setupDetail = LocalizedStrings.errorDetail(
+                error: .sessionSetupFailed("USB handshake failed"),
+                deviceName: deviceName,
+                language: language
+            )
+            #expect(setupDetail.contains(deviceName))
+            #expect(setupDetail.contains("USB handshake failed"))
+
+            let runtimeDetail = LocalizedStrings.errorDetail(
+                error: .sessionRuntimeError("Stream dropped"),
+                deviceName: deviceName,
+                language: language
+            )
+            #expect(runtimeDetail.contains(deviceName))
+            #expect(runtimeDetail.contains("Stream dropped"))
+
+            #expect(LocalizedStrings.errorDetail(
+                error: .screenshotFailed("PNG error"),
+                deviceName: deviceName,
+                language: language
+            ).contains("PNG error"))
+        }
+    }
 }
