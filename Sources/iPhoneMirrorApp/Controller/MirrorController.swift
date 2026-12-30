@@ -7,12 +7,19 @@ import Observation
 @MainActor
 @Observable
 final class MirrorController {
+    private static let languageDefaultsKey = "appLanguageSelection"
+
     private(set) var state: MirrorState = .needsPermission(.notDetermined)
     private(set) var devices: [MirrorDevice] = []
     private(set) var preferences = DisplayPreferences()
+    private(set) var languageSelection: LanguageSelection
     private(set) var lastScreenshotURL: URL?
     private(set) var toastMessage: String?
     private(set) var isOverlayVisible = true
+
+    var language: AppLanguage {
+        languageSelection.resolved(preferredLanguages: Locale.preferredLanguages)
+    }
 
     var displayLayer: AVSampleBufferDisplayLayer {
         engine.displayLayer
@@ -41,6 +48,10 @@ final class MirrorController {
     private var hasLaunched = false
 
     init() {
+        self.languageSelection = LanguageSelection(
+            storageValue: UserDefaults.standard.string(forKey: Self.languageDefaultsKey)
+        )
+        engine.setLanguage(language)
         engine.configure(callbacks: CaptureCallbacks(
             onDevicesChanged: { [weak self] devices in
                 Task { @MainActor [weak self] in
@@ -87,8 +98,17 @@ final class MirrorController {
         }
     }
 
+    func setLanguageSelection(_ selection: LanguageSelection) {
+        languageSelection = selection
+        UserDefaults.standard.set(selection.storageValue, forKey: Self.languageDefaultsKey)
+        let resolved = language
+        engine.setLanguage(resolved)
+        window?.title = LocalizedStrings.text(.appName, language: resolved)
+    }
+
     func attachWindow(_ window: NSWindow) {
         self.window = window
+        window.title = LocalizedStrings.text(.appName, language: language)
         window.appearance = NSAppearance(named: .darkAqua)
         window.backgroundColor = DesignTokens.canvasNSColor
         window.titlebarAppearsTransparent = true
@@ -184,7 +204,7 @@ final class MirrorController {
         case .enableScreenCaptureDAL:
             if case .failure(let error) = CoreMediaIOBridge.enableScreenCaptureDevices() {
                 send(.sessionFailed(.sessionSetupFailed(
-                    "CoreMediaIO a refusé l'activation des écrans USB (code \(error.status))."
+                    LocalizedStrings.coreMediaIODenied(status: error.status, language: language)
                 )))
             }
 
@@ -250,9 +270,12 @@ final class MirrorController {
                     NSPasteboard.general.writeObjects([image])
                 }
                 lastScreenshotURL = savedURL
-                showToast("Capture enregistrée et copiée")
+                showToast(LocalizedStrings.text(.toastScreenshotSaved, language: language))
             } catch {
-                showToast("Impossible d'enregistrer la capture : \(error.localizedDescription)")
+                showToast(LocalizedStrings.screenshotSaveFailed(
+                    detail: error.localizedDescription,
+                    language: language
+                ))
             }
 
         case .failed(let error):
@@ -260,7 +283,7 @@ final class MirrorController {
             case .screenshotFailed(let detail):
                 showToast(detail)
             default:
-                showToast("Échec de la capture d'écran.")
+                showToast(LocalizedStrings.text(.errorScreenshotGeneric, language: language))
             }
         }
     }
@@ -268,7 +291,7 @@ final class MirrorController {
     private func saveScreenshot(_ pngData: Data) throws -> URL {
         let picturesURL = FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask).first
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Pictures", isDirectory: true)
-        let folderURL = picturesURL.appendingPathComponent("Miroir iPhone", isDirectory: true)
+        let folderURL = picturesURL.appendingPathComponent("iPhone Mirror", isDirectory: true)
         try FileManager.default.createDirectory(at: folderURL, withIntermediateDirectories: true)
 
         let formatter = DateFormatter()

@@ -2,6 +2,7 @@ import MirrorCore
 import SwiftUI
 
 struct WaitingForDeviceView: View {
+    let language: AppLanguage
     let onRefresh: () -> Void
 
     var body: some View {
@@ -22,12 +23,12 @@ struct WaitingForDeviceView: View {
             .accessibilityHidden(true)
 
             VStack(spacing: 8) {
-                Text("Branchez votre iPhone en USB-C")
+                Text(LocalizedStrings.text(.waitingTitle, language: language))
                     .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(DesignTokens.textPrimary)
                     .multilineTextAlignment(.center)
 
-                Text("Connexion filaire directe sans Wi-Fi ni AirPlay, pour une latence minimale.")
+                Text(LocalizedStrings.text(.waitingSubtitle, language: language))
                     .font(.system(size: 13, weight: .regular))
                     .foregroundStyle(DesignTokens.textSecondary)
                     .multilineTextAlignment(.center)
@@ -35,9 +36,9 @@ struct WaitingForDeviceView: View {
             }
 
             VStack(alignment: .leading, spacing: 12) {
-                checklistRow(step: 1, text: "Brancher le câble USB-C sur le MacBook Air")
-                checklistRow(step: 2, text: "Déverrouiller l'iPhone")
-                checklistRow(step: 3, text: "Toucher « Faire confiance » sur l'iPhone si demandé")
+                checklistRow(step: 1, text: LocalizedStrings.text(.waitingStep1, language: language))
+                checklistRow(step: 2, text: LocalizedStrings.text(.waitingStep2, language: language))
+                checklistRow(step: 3, text: LocalizedStrings.text(.waitingStep3, language: language))
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -51,7 +52,7 @@ struct WaitingForDeviceView: View {
             )
 
             Button(action: onRefresh) {
-                Label("Rechercher", systemImage: "arrow.clockwise")
+                Label(LocalizedStrings.text(.waitingScanButton, language: language), systemImage: "arrow.clockwise")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(DesignTokens.textPrimary)
                     .padding(.horizontal, 16)
@@ -66,7 +67,7 @@ struct WaitingForDeviceView: View {
                     )
             }
             .buttonStyle(.plain)
-            .help("Rechercher un iPhone connecté en USB-C (⌘⇧R)")
+            .help(LocalizedStrings.text(.waitingScanHelp, language: language))
         }
         .frame(maxWidth: 340)
         .padding(28)
@@ -94,6 +95,7 @@ struct WaitingForDeviceView: View {
 
 struct ConnectingView: View {
     let device: MirrorDevice
+    let language: AppLanguage
 
     var body: some View {
         VStack(spacing: 16) {
@@ -102,11 +104,11 @@ struct ConnectingView: View {
                 .tint(DesignTokens.accentBlue)
 
             VStack(spacing: 6) {
-                Text("Connexion à \(device.name)…")
+                Text(LocalizedStrings.connectingTitle(deviceName: device.name, language: language))
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(DesignTokens.textPrimary)
 
-                Text("Initialisation du flux vidéo USB-C")
+                Text(LocalizedStrings.text(.connectingSubtitle, language: language))
                     .font(.system(size: 13, weight: .regular))
                     .foregroundStyle(DesignTokens.textSecondary)
             }
@@ -117,6 +119,7 @@ struct ConnectingView: View {
 
 struct PermissionView: View {
     let status: PermissionStatus
+    let language: AppLanguage
     let onOpenSettings: () -> Void
     let onRecheck: () -> Void
 
@@ -138,7 +141,10 @@ struct PermissionView: View {
             .accessibilityHidden(true)
 
             VStack(spacing: 8) {
-                Text(status == .notDetermined ? "Autorisation caméra demandée" : "Accès caméra requis par macOS")
+                Text(LocalizedStrings.text(
+                    status == .notDetermined ? .permissionTitleRequesting : .permissionTitleRequired,
+                    language: language
+                ))
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(DesignTokens.textPrimary)
                     .multilineTextAlignment(.center)
@@ -153,7 +159,7 @@ struct PermissionView: View {
             if status == .denied || status == .restricted {
                 VStack(spacing: 10) {
                     Button(action: onOpenSettings) {
-                        Label("Ouvrir Réglages Système", systemImage: "gear")
+                        Label(LocalizedStrings.text(.permissionOpenSettingsButton, language: language), systemImage: "gear")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(Color.white)
                             .padding(.horizontal, 16)
@@ -166,7 +172,7 @@ struct PermissionView: View {
                     .buttonStyle(.plain)
 
                     Button(action: onRecheck) {
-                        Text("Vérifier à nouveau")
+                        Text(LocalizedStrings.text(.permissionRecheckButton, language: language))
                             .font(.system(size: 12.5, weight: .medium))
                             .foregroundStyle(DesignTokens.textSecondary)
                     }
@@ -185,13 +191,13 @@ struct PermissionView: View {
     private var explanationCopy: String {
         switch status {
         case .notDetermined:
-            "macOS expose l'écran de l'iPhone en USB comme périphérique vidéo. Validez la demande système pour démarrer la détection."
+            LocalizedStrings.text(.permissionExplanationNotDetermined, language: language)
         case .denied:
-            "macOS exige l'autorisation Appareil photo pour lire le flux vidéo USB de l'iPhone. Activez Miroir iPhone dans Réglages Système › Confidentialité et sécurité › Appareil photo."
+            LocalizedStrings.text(.permissionExplanationDenied, language: language)
         case .restricted:
-            "L'accès à l'appareil photo est restreint sur ce Mac par un profil ou Temps d'écran. Vérifiez les réglages de confidentialité système."
+            LocalizedStrings.text(.permissionExplanationRestricted, language: language)
         case .authorized:
-            "Autorisation accordée."
+            LocalizedStrings.text(.permissionExplanationAuthorized, language: language)
         }
     }
 }
@@ -199,6 +205,7 @@ struct PermissionView: View {
 struct ErrorStateView: View {
     let device: MirrorDevice?
     let error: MirrorError
+    let language: AppLanguage
     let onRetry: () -> Void
 
     var body: some View {
@@ -219,12 +226,12 @@ struct ErrorStateView: View {
             .accessibilityHidden(true)
 
             VStack(spacing: 8) {
-                Text(titleText)
+                Text(LocalizedStrings.errorTitle(error: error, language: language))
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(DesignTokens.textPrimary)
                     .multilineTextAlignment(.center)
 
-                Text(detailText)
+                Text(LocalizedStrings.errorDetail(error: error, deviceName: device?.name, language: language))
                     .font(.system(size: 13, weight: .regular))
                     .foregroundStyle(DesignTokens.textSecondary)
                     .multilineTextAlignment(.center)
@@ -232,7 +239,7 @@ struct ErrorStateView: View {
             }
 
             Button(action: onRetry) {
-                Label("Réessayer", systemImage: "arrow.clockwise")
+                Label(LocalizedStrings.text(.errorRetryButton, language: language), systemImage: "arrow.clockwise")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Color.white)
                     .padding(.horizontal, 18)
@@ -246,36 +253,5 @@ struct ErrorStateView: View {
         }
         .frame(maxWidth: 340)
         .padding(28)
-    }
-
-    private var titleText: String {
-        switch error {
-        case .permissionDenied:
-            "Autorisation refusée"
-        case .deviceUnavailable:
-            "iPhone introuvable"
-        case .sessionSetupFailed:
-            "Impossible de démarrer la capture"
-        case .sessionRuntimeError:
-            "Flux vidéo interrompu"
-        case .screenshotFailed:
-            "Échec de la capture d'écran"
-        }
-    }
-
-    private var detailText: String {
-        let devicePrefix = device.map { "\($0.name) : " } ?? ""
-        switch error {
-        case .permissionDenied:
-            return "Autorisez l'accès caméra dans Réglages Système puis réessayez."
-        case .deviceUnavailable:
-            return "\(devicePrefix)l'appareil a été déconnecté ou verrouillé. Vérifiez le câble USB-C et déverrouillez l'iPhone."
-        case .sessionSetupFailed(let reason):
-            return "\(devicePrefix)\(reason) Débranchez puis rebranchez le câble USB-C si le problème persiste."
-        case .sessionRuntimeError(let reason):
-            return "\(devicePrefix)\(reason) Cliquez sur Réessayer pour relancer le flux."
-        case .screenshotFailed(let reason):
-            return reason
-        }
     }
 }

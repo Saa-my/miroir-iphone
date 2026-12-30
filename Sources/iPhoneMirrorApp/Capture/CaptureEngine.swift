@@ -40,6 +40,7 @@ final class CaptureEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
     private var isDiscovering = false
     private var audioMuted = true
     private var audioVolume: Float = 0.8
+    private var activeLanguage: AppLanguage = AppLanguage.resolve(preferredLanguages: Locale.preferredLanguages)
     private var lastVideoWidth = 0
     private var lastVideoHeight = 0
     private var frameCounter = 0
@@ -80,6 +81,12 @@ final class CaptureEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
     func configure(callbacks: CaptureCallbacks) {
         captureQueue.async { [weak self] in
             self?.callbacks = callbacks
+        }
+    }
+
+    func setLanguage(_ language: AppLanguage) {
+        captureQueue.async { [weak self] in
+            self?.activeLanguage = language
         }
     }
 
@@ -125,15 +132,22 @@ final class CaptureEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
     func captureScreenshot(completion: @escaping @Sendable (ScreenshotOutcome) -> Void) {
         captureQueue.async { [weak self] in
             guard let self else {
-                completion(.failed(.screenshotFailed("Moteur de capture indisponible.")))
+                let fallbackLanguage = AppLanguage.resolve(preferredLanguages: Locale.preferredLanguages)
+                completion(.failed(.screenshotFailed(
+                    LocalizedStrings.text(.captureErrorEngineUnavailable, language: fallbackLanguage)
+                )))
                 return
             }
             guard self.session.isRunning else {
-                completion(.failed(.screenshotFailed("Aucun flux vidéo actif.")))
+                completion(.failed(.screenshotFailed(
+                    LocalizedStrings.text(.captureErrorNoActiveStream, language: self.activeLanguage)
+                )))
                 return
             }
             if let previous = self.pendingScreenshotCompletion {
-                previous(.failed(.screenshotFailed("Capture remplacée par une nouvelle demande.")))
+                previous(.failed(.screenshotFailed(
+                    LocalizedStrings.text(.captureErrorScreenshotSuperseded, language: self.activeLanguage)
+                )))
             }
             self.pendingScreenshotCompletion = completion
         }
@@ -203,10 +217,12 @@ final class CaptureEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
             object: session,
             queue: nil
         ) { [weak self] notification in
-            let message = (notification.userInfo?[AVCaptureSessionErrorKey] as? NSError)?.localizedDescription
-                ?? "Erreur inattendue de la session vidéo."
+            let nsErrorMessage = (notification.userInfo?[AVCaptureSessionErrorKey] as? NSError)?.localizedDescription
             self?.captureQueue.async { [weak self] in
-                self?.callbacks?.onSessionFailed(.sessionRuntimeError(message))
+                guard let self else { return }
+                let message = nsErrorMessage
+                    ?? LocalizedStrings.text(.captureErrorUnexpectedSession, language: self.activeLanguage)
+                self.callbacks?.onSessionFailed(.sessionRuntimeError(message))
             }
         }
 
@@ -256,7 +272,9 @@ final class CaptureEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
 
         guard session.canAddInput(input) else {
             session.commitConfiguration()
-            callbacks?.onSessionFailed(.sessionSetupFailed("Impossible de connecter l'entrée vidéo USB."))
+            callbacks?.onSessionFailed(.sessionSetupFailed(
+                LocalizedStrings.text(.captureErrorAddInputFailed, language: activeLanguage)
+            ))
             return
         }
         session.addInput(input)
@@ -264,7 +282,9 @@ final class CaptureEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
         if !session.outputs.contains(videoDataOutput) {
             guard session.canAddOutput(videoDataOutput) else {
                 session.commitConfiguration()
-                callbacks?.onSessionFailed(.sessionSetupFailed("Impossible d'attacher la sortie vidéo."))
+                callbacks?.onSessionFailed(.sessionSetupFailed(
+                    LocalizedStrings.text(.captureErrorAddOutputFailed, language: activeLanguage)
+                ))
                 return
             }
             session.addOutput(videoDataOutput)
@@ -286,7 +306,9 @@ final class CaptureEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
     private func stopCaptureOnQueue() {
         if let pending = pendingScreenshotCompletion {
             pendingScreenshotCompletion = nil
-            pending(.failed(.screenshotFailed("Capture annulée : flux arrêté.")))
+            pending(.failed(.screenshotFailed(
+                LocalizedStrings.text(.captureErrorScreenshotCancelled, language: activeLanguage)
+            )))
         }
         if session.isRunning {
             session.stopRunning()
@@ -309,12 +331,16 @@ final class CaptureEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
 
     private func encodePNG(from sampleBuffer: CMSampleBuffer) -> ScreenshotOutcome {
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else {
-            return .failed(.screenshotFailed("Trame vidéo indisponible pour la capture."))
+            return .failed(.screenshotFailed(
+                LocalizedStrings.text(.captureErrorFrameUnavailable, language: activeLanguage)
+            ))
         }
 
         let ciImage = CIImage(cvPixelBuffer: pixelBuffer)
         guard let cgImage = ciContext.createCGImage(ciImage, from: ciImage.extent) else {
-            return .failed(.screenshotFailed("Impossible de convertir la trame vidéo."))
+            return .failed(.screenshotFailed(
+                LocalizedStrings.text(.captureErrorFrameConversionFailed, language: activeLanguage)
+            ))
         }
 
         let mutableData = NSMutableData()
@@ -324,12 +350,16 @@ final class CaptureEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
             1,
             nil
         ) else {
-            return .failed(.screenshotFailed("Impossible de préparer l'encodage PNG."))
+            return .failed(.screenshotFailed(
+                LocalizedStrings.text(.captureErrorPNGPrepFailed, language: activeLanguage)
+            ))
         }
 
         CGImageDestinationAddImage(destination, cgImage, nil)
         guard CGImageDestinationFinalize(destination) else {
-            return .failed(.screenshotFailed("Échec de l'encodage PNG."))
+            return .failed(.screenshotFailed(
+                LocalizedStrings.text(.captureErrorPNGEncodeFailed, language: activeLanguage)
+            ))
         }
 
         return .png(mutableData as Data)

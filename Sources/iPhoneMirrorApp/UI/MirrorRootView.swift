@@ -42,21 +42,25 @@ struct MirrorRootView: View {
 
     @ViewBuilder
     private var contentView: some View {
+        let language = controller.language
+
         switch controller.state {
         case .needsPermission(let status):
             PermissionView(
                 status: status,
+                language: language,
                 onOpenSettings: { controller.send(.retry) },
                 onRecheck: { controller.recheckPermissionIfNeeded() }
             )
 
         case .waitingForDevice:
             WaitingForDeviceView(
+                language: language,
                 onRefresh: { controller.send(.retry) }
             )
 
         case .connecting(let device):
-            ConnectingView(device: device)
+            ConnectingView(device: device, language: language)
 
         case .streaming(let device, let metrics):
             ZStack(alignment: .bottom) {
@@ -80,6 +84,7 @@ struct MirrorRootView: View {
                         devices: controller.devices,
                         metrics: metrics,
                         preferences: controller.preferences,
+                        language: language,
                         onSelectDevice: { controller.send(.selectDevice($0)) },
                         onRotate: { controller.send(.rotateClockwise) },
                         onFitWindow: { controller.fitWindowToAspect() },
@@ -101,13 +106,16 @@ struct MirrorRootView: View {
             ErrorStateView(
                 device: device,
                 error: error,
+                language: language,
                 onRetry: { controller.send(.retry) }
             )
         }
     }
 
     private func toastBanner(message: String) -> some View {
-        VStack {
+        let language = controller.language
+
+        return VStack {
             HStack(spacing: 10) {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 13, weight: .semibold))
@@ -118,13 +126,13 @@ struct MirrorRootView: View {
                     .foregroundStyle(DesignTokens.textPrimary)
 
                 if controller.lastScreenshotURL != nil {
-                    Button("Afficher") {
+                    Button(LocalizedStrings.text(.toastRevealButton, language: language)) {
                         controller.revealLastScreenshot()
                     }
                     .buttonStyle(.plain)
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(DesignTokens.accentBlue)
-                    .help("Afficher la capture dans le Finder")
+                    .help(LocalizedStrings.text(.toastRevealHelp, language: language))
                 }
             }
             .padding(.horizontal, 14)

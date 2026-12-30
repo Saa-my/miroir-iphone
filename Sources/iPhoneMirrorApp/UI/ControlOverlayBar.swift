@@ -6,6 +6,7 @@ struct ControlOverlayBar: View {
     let devices: [MirrorDevice]
     let metrics: StreamMetrics
     let preferences: DisplayPreferences
+    let language: AppLanguage
     let onSelectDevice: (DeviceID) -> Void
     let onRotate: () -> Void
     let onFitWindow: () -> Void
@@ -78,7 +79,7 @@ struct ControlOverlayBar: View {
                             .strokeBorder(DesignTokens.surfaceBorder, lineWidth: 1)
                     )
             )
-            .accessibilityLabel("Connexion filaire USB-C")
+            .accessibilityLabel(LocalizedStrings.text(.overlayUSBCConnectionAccessibility, language: language))
 
             Circle()
                 .fill(DesignTokens.liveGreen)
@@ -117,8 +118,8 @@ struct ControlOverlayBar: View {
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
-            .accessibilityLabel("Appareil connecté : \(device.name). Choisir un autre appareil USB")
-            .help("Changer d'appareil USB")
+            .accessibilityLabel(LocalizedStrings.devicePickerAccessibility(deviceName: device.name, language: language))
+            .help(LocalizedStrings.text(.overlaySwitchUSBDeviceHelp, language: language))
         } else {
             Text(device.name)
                 .font(.system(size: 12.5, weight: .medium))
@@ -146,24 +147,30 @@ struct ControlOverlayBar: View {
         HStack(spacing: 6) {
             overlayIconButton(
                 systemImage: "rotate.right",
-                label: "Pivoter de 90°",
-                helpText: "Pivoter de 90° (⌘R)",
+                label: LocalizedStrings.text(.menuRotate90, language: language),
+                helpText: LocalizedStrings.text(.overlayRotateHelp, language: language),
                 isActive: false,
                 action: onRotate
             )
 
             overlayIconButton(
                 systemImage: "aspectratio",
-                label: "Ajuster la fenêtre au ratio de l'iPhone",
-                helpText: "Ajuster la fenêtre (⌘0)",
+                label: LocalizedStrings.text(.overlayFitWindowAccessibility, language: language),
+                helpText: LocalizedStrings.text(.overlayFitWindowHelp, language: language),
                 isActive: false,
                 action: onFitWindow
             )
 
             overlayIconButton(
                 systemImage: preferences.isAudioMuted ? "speaker.slash" : "speaker.wave.2",
-                label: preferences.isAudioMuted ? "Activer le son" : "Couper le son",
-                helpText: preferences.isAudioMuted ? "Activer le son (⌘M)" : "Couper le son (⌘M)",
+                label: LocalizedStrings.text(
+                    preferences.isAudioMuted ? .menuUnmuteAudio : .menuMuteAudio,
+                    language: language
+                ),
+                helpText: LocalizedStrings.text(
+                    preferences.isAudioMuted ? .overlayUnmuteAudioHelp : .overlayMuteAudioHelp,
+                    language: language
+                ),
                 isActive: !preferences.isAudioMuted,
                 action: onToggleMute
             )
@@ -179,22 +186,25 @@ struct ControlOverlayBar: View {
                 .controlSize(.small)
                 .tint(DesignTokens.accentBlue)
                 .frame(width: 68)
-                .accessibilityLabel("Volume audio")
-                .help("Volume audio")
+                .accessibilityLabel(LocalizedStrings.text(.overlayAudioVolume, language: language))
+                .help(LocalizedStrings.text(.overlayAudioVolume, language: language))
             }
 
             overlayIconButton(
                 systemImage: preferences.isAlwaysOnTop ? "pin.fill" : "pin",
-                label: preferences.isAlwaysOnTop ? "Désactiver toujours au premier plan" : "Toujours au premier plan",
-                helpText: "Toujours au premier plan (⌘T)",
+                label: LocalizedStrings.text(
+                    preferences.isAlwaysOnTop ? .menuDisableAlwaysOnTop : .menuAlwaysOnTop,
+                    language: language
+                ),
+                helpText: LocalizedStrings.text(.overlayAlwaysOnTopHelp, language: language),
                 isActive: preferences.isAlwaysOnTop,
                 action: onToggleAlwaysOnTop
             )
 
             overlayIconButton(
                 systemImage: "camera",
-                label: "Prendre une capture d'écran",
-                helpText: "Capture d'écran (⌘S)",
+                label: LocalizedStrings.text(.overlayTakeScreenshotAccessibility, language: language),
+                helpText: LocalizedStrings.text(.overlayScreenshotHelp, language: language),
                 isActive: false,
                 action: onCaptureScreenshot
             )

@@ -19,49 +19,86 @@ struct iPhoneMirrorApp: App {
     private let controller = MirrorController()
 
     var body: some Scene {
-        WindowGroup("Miroir iPhone") {
+        let language = controller.language
+
+        WindowGroup(LocalizedStrings.text(.appName, language: language)) {
             MirrorRootView(controller: controller)
                 .preferredColorScheme(.dark)
         }
         .defaultSize(width: 420, height: 820)
         .commands {
-            CommandMenu("Miroir") {
-                Button("Pivoter de 90°") {
+            CommandMenu(LocalizedStrings.text(.menuMirror, language: language)) {
+                Button(LocalizedStrings.text(.menuRotate90, language: language)) {
                     controller.send(.rotateClockwise)
                 }
                 .keyboardShortcut("r", modifiers: .command)
 
-                Button("Ajuster la fenêtre") {
+                Button(LocalizedStrings.text(.menuFitWindow, language: language)) {
                     controller.fitWindowToAspect()
                 }
                 .keyboardShortcut("0", modifiers: .command)
 
                 Divider()
 
-                Button(controller.preferences.isAudioMuted ? "Activer le son" : "Couper le son") {
+                Button(LocalizedStrings.text(
+                    controller.preferences.isAudioMuted ? .menuUnmuteAudio : .menuMuteAudio,
+                    language: language
+                )) {
                     controller.send(.toggleAudioMute)
                 }
                 .keyboardShortcut("m", modifiers: .command)
 
-                Button(controller.preferences.isAlwaysOnTop
-                       ? "Désactiver toujours au premier plan"
-                       : "Toujours au premier plan") {
+                Button(LocalizedStrings.text(
+                    controller.preferences.isAlwaysOnTop ? .menuDisableAlwaysOnTop : .menuAlwaysOnTop,
+                    language: language
+                )) {
                     controller.send(.toggleAlwaysOnTop)
                 }
                 .keyboardShortcut("t", modifiers: .command)
 
                 Divider()
 
-                Button("Capture d'écran") {
+                Button(LocalizedStrings.text(.menuScreenshot, language: language)) {
                     controller.send(.captureScreenshot)
                 }
                 .keyboardShortcut("s", modifiers: .command)
                 .disabled(!controller.isStreaming)
 
-                Button("Rechercher un iPhone") {
+                Button(LocalizedStrings.text(.menuScanForIPhone, language: language)) {
                     controller.send(.retry)
                 }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
+
+                Divider()
+
+                Menu(LocalizedStrings.text(.menuLanguage, language: language)) {
+                    Button {
+                        controller.setLanguageSelection(.system)
+                    } label: {
+                        if controller.languageSelection == .system {
+                            Label(
+                                LocalizedStrings.text(.languageSystemDefault, language: language),
+                                systemImage: "checkmark"
+                            )
+                        } else {
+                            Text(LocalizedStrings.text(.languageSystemDefault, language: language))
+                        }
+                    }
+
+                    Divider()
+
+                    ForEach(AppLanguage.allCases) { option in
+                        Button {
+                            controller.setLanguageSelection(.explicit(option))
+                        } label: {
+                            if controller.languageSelection == .explicit(option) {
+                                Label(option.nativeName, systemImage: "checkmark")
+                            } else {
+                                Text(option.nativeName)
+                            }
+                        }
+                    }
+                }
             }
         }
     }
