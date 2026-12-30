@@ -45,10 +45,13 @@ public struct RawDeviceDescriptor: Sendable {
 
 public struct MirrorDevice: Identifiable, Equatable, Sendable {
     public static let usbTransportCode: Int32 = 0x75736220
+    private static let airPlayTransportCode: Int32 = 0x61697270
+    private static let bluetoothTransportCode: Int32 = 0x626C7565
+    private static let bluetoothLETransportCode: Int32 = 0x626C6561
     private static let disallowedWirelessTransports: Set<Int32> = [
-        0x61697270, // 'airp'
-        0x626C7565, // 'blue'
-        0x626C6561  // 'blea'
+        airPlayTransportCode,
+        bluetoothTransportCode,
+        bluetoothLETransportCode
     ]
 
     public let id: DeviceID
